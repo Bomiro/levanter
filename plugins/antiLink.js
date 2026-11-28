@@ -1,4 +1,7 @@
 const { getAntiLink, bot, setAntiLink, setAllowedUrl, lang, normalizeUrl } = require('../lib/')
+// CLEAN (Phase 2, Slice B — audit F-15): anti-link enforcement config
+// (kick/warn on links) requires the invoker to be a group admin too.
+const { denyIfNotAdmin } = require('./_guards')
 
 bot(
   {
@@ -8,6 +11,7 @@ bot(
     onlyGroup: true,
   },
   async (message, match) => {
+    if (await denyIfNotAdmin(message)) return
     const antilink = await getAntiLink(message.jid, message.id)
     const status = antilink && antilink.enabled ? 'on' : 'off'
     const action = antilink && antilink.action ? antilink.action : 'null'

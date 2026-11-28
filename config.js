@@ -48,7 +48,9 @@ module.exports = {
         dialect: 'postgres',
         protocol: 'postgres',
         dialectOptions: {
-          ssl: { require: true, rejectUnauthorized: false },
+          // CLEAN-P2: verify the Postgres TLS certificate by default (was rejectUnauthorized: false).
+          // If your DB uses a self-signed cert, set DATABASE_SSL_REJECT_UNAUTHORIZED=false to opt out.
+          ssl: { require: true, rejectUnauthorized: process.env.DATABASE_SSL_REJECT_UNAUTHORIZED !== 'false' },
           keepAlive: true,
         },
         logging: false,
@@ -105,6 +107,15 @@ module.exports = {
     process.env.WARN_RESET_MESSAGE || `WARN RESET\nUser : &mention\nRemaining : &remaining`,
   WARN_KICK_MESSAGE: process.env.WARN_KICK_MESSAGE || '&mention kicked',
   TRUECALLER: process.env.TRUECALLER,
+  TRUECALLER_CLIENT_SECRET: process.env.TRUECALLER_CLIENT_SECRET || '', // CLEAN-P2: Truecaller client secret — env-only, no default.
+  OMDB_API_KEY: process.env.OMDB_API_KEY || '', // CLEAN-P2: OMDb key — env-only, no default.
+  OPENWEATHER_API_KEY: process.env.OPENWEATHER_API_KEY || '', // CLEAN-P2: OpenWeatherMap key — env-only, no default.
+  IMGUR_CLIENT_ID: process.env.IMGUR_CLIENT_ID || '', // CLEAN-P2: Imgur Client-ID — env-only, no default.
+  APKMIRROR_BASIC_AUTH: process.env.APKMIRROR_BASIC_AUTH || '', // CLEAN-P2: base64 "user:pass" for APKMirror — env-only, no default.
+  PANEL_HOST: process.env.PANEL_HOST || '127.0.0.1', // CLEAN-P2: web panel binds localhost by default.
+  NEWS_API_URL: process.env.NEWS_API_URL || '', // CLEAN-P2: your own news backend base URL (optional; matches Slice B plugin).
+  QR_API_URL: process.env.QR_API_URL || '', // CLEAN-P2: your own QR-image backend base URL (optional; matches Slice B plugin).
+  SCREENSHOT_API_URL: process.env.SCREENSHOT_API_URL || '', // CLEAN-P2: your own screenshot backend base URL (optional).
   DELETE_TYPE: (process.env.DELETE_TYPE || '').trim(),
   LIST_TYPE: (process.env.LIST_TYPE || 'text').trim(),
   BING_COOKIE: (process.env.BING_COOKIE || '').trim(),

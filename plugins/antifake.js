@@ -1,4 +1,7 @@
 const { bot, getFake, setFake, addCode, removeCode, lang } = require('../lib/')
+// CLEAN (Phase 2, Slice B — audit F-15): anti-fake config requires the
+// invoker to be a group admin too.
+const { denyIfNotAdmin } = require('./_guards')
 
 bot(
   {
@@ -8,6 +11,7 @@ bot(
     onlyGroup: true,
   },
   async (message, match) => {
+    if (await denyIfNotAdmin(message)) return
     const fake = await getFake(message.jid, message.id)
     const status = fake && fake.enabled ? 'on' : 'off'
 

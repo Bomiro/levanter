@@ -8,7 +8,8 @@ bot(
   },
   async (message, match) => {
     if (!match) return await message.send(lang.plugins.movie.usage)
-    const movie = await getJson(`http://www.omdbapi.com/?apikey=742b2d09&t=${match}&plot=full`)
+    if (!process.env.OMDB_API_KEY) return await message.send('[CLEAN-P2] Movie lookup is disabled: set OMDB_API_KEY to your own OMDb key.')
+    const movie = await getJson(`https://www.omdbapi.com/?apikey=${process.env.OMDB_API_KEY}&t=${match}&plot=full`)
 
     if (movie.Response !== 'True') {
       return await message.send(lang.plugins.movie.not_found, {

@@ -8,6 +8,10 @@ const {
   clearGreetings,
   lang,
 } = require('../lib/')
+// CLEAN (Phase 2, Slice B — audit F-15): welcome/goodbye text is what
+// the bot says to every new member; setting it requires the invoker to
+// be a group admin too.
+const { denyIfNotAdmin } = require('./_guards')
 
 bot(
   {
@@ -17,6 +21,7 @@ bot(
     type: 'group',
   },
   async (message, match) => {
+    if (await denyIfNotAdmin(message)) return
     const welcome = await getMessage(message.jid, 'welcome', message.id)
 
     if (!match) {
@@ -57,6 +62,7 @@ bot(
     type: 'group',
   },
   async (message, match) => {
+    if (await denyIfNotAdmin(message)) return
     const goodbye = await getMessage(message.jid, 'goodbye', message.id)
     if (!match) {
       if (goodbye) await message.send(goodbye.message)

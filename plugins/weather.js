@@ -8,8 +8,9 @@ bot(
 	},
 	async (message, match) => {
 		if (!match) return await message.send(lang.plugins.weather.usage)
+		if (!process.env.OPENWEATHER_API_KEY) return await message.send('[CLEAN-P2] Weather is disabled: set OPENWEATHER_API_KEY to your own OpenWeatherMap key.')
 		const data = await getJson(
-			`http://api.openweathermap.org/data/2.5/weather?q=${match}&units=metric&appid=060a6bcfa19809c2cd4d97a212b19273&language=en`
+			`https://api.openweathermap.org/data/2.5/weather?q=${match}&units=metric&appid=${process.env.OPENWEATHER_API_KEY}&language=en`
 		).catch(() => { })
 		if (!data) return await message.send(lang.plugins.weather.not_found.format(match))
 		const { name, timezone, sys, main, weather, visibility, wind } = data

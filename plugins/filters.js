@@ -1,4 +1,10 @@
 const { getFilter, bot, setFilter, deleteFilter, chatBot, lang, escapeRegExp } = require('../lib/')
+// CLEAN (Phase 2, Slice B — audit F-04/F-15): `filter` plants text the
+// bot auto-sends to strangers, so creating/deleting group filters
+// requires the invoker to be a group admin too. The auto-reply handlers
+// themselves (filterOrLydia / gfilter / pfilter) are unchanged by this
+// slice — see the changelog for the residual note.
+const { denyIfNotAdmin } = require('./_guards')
 
 bot(
   {
@@ -8,6 +14,7 @@ bot(
     onlyGroup: true,
   },
   async (message, match) => {
+    if (await denyIfNotAdmin(message)) return
     if (!match) return message.send(lang.plugins.stop.example)
 
     const isDeleted = await deleteFilter(message.jid, match, message.id)
@@ -25,6 +32,7 @@ bot(
     onlyGroup: true,
   },
   async (message, match) => {
+    if (await denyIfNotAdmin(message)) return
     if (!match) {
       return message.send(lang.plugins.filter.example)
     }

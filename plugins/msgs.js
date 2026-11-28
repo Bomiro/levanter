@@ -11,6 +11,10 @@ const {
   lang,
   getJid
 } = require('../lib')
+// CLEAN (Phase 2, Slice B — audit F-15): `reset` wipes group stats and
+// `inactive … kick` mass-kicks; both require the invoker to be a group
+// admin (owner/SUDO pass). Read-only `msgs` is unchanged.
+const { denyIfNotAdmin } = require('./_guards')
 
 bot(
   {
@@ -66,6 +70,7 @@ bot(
     onlyGroup: true,
   },
   async (message, match) => {
+    if (await denyIfNotAdmin(message)) return
     const user = message.reply_message?.jid || message.mention?.[0]
 
     if (!user && match !== 'all') {
@@ -150,6 +155,7 @@ bot(
     if (shouldKick) {
       const isImAdmin = await isAdmin(members, botJid)
       if (!isImAdmin) return await message.send(lang.plugins.common.not_admin)
+      if (await denyIfNotAdmin(message)) return
       await message.send(lang.plugins.inactive.removing.format(inactiveJids.length))
       await sleep(7000)
       return await message.Kick(inactiveJids)

@@ -9,6 +9,12 @@ const {
   getCommon,
   lang,
 } = require('../lib/')
+// CLEAN (Phase 2, Slice B — audit F-07/F-15): group-moderation commands
+// used to check only that the BOT is admin. A zushi-allowlisted
+// non-admin could then moderate the group. Every destructive handler
+// below now also requires the INVOKER to be a group admin (owner and
+// SUDO pass automatically); see plugins/_guards.js.
+const { denyIfNotAdmin, isInvokerAdmin } = require('./_guards')
 
 bot(
   {
@@ -21,9 +27,17 @@ bot(
     const participants = await message.groupMetadata(message.jid)
     const isImAdmin = await isAdmin(participants, message.client.user.jid)
     if (!isImAdmin) return await message.send(lang.plugins.kick.not_admin)
+    if (await denyIfNotAdmin(message)) return
 
     let user = []
+    // CLEAN (F-07): `kick all` mass-kicks every non-admin; require an
+    // explicit confirm argument instead of acting on one word.
     if (match === 'all') {
+      return await message.send(
+        'This kicks EVERY non-admin in this group. Run `.kick all confirm` to proceed.'
+      )
+    }
+    if (match === 'all confirm') {
       user = participants.filter((m) => !m.admin).map((m) => m.id)
     } else if (message.mention.length) {
       user = message.mention
@@ -31,14 +45,14 @@ bot(
       user = [message.reply_message.jid]
     }
 
-    if (match !== 'all') {
+    if (match !== 'all confirm') {
       const isAdminUser = await Promise.all(user.map((u) => isAdmin(participants, u)))
       user = user.filter((_, i) => !isAdminUser[i])
     }
 
     if (user.length === 0) return await message.send(lang.plugins.kick.mention_user)
 
-    if (match === 'all') {
+    if (match === 'all confirm') {
       await message.send(lang.plugins.kick.kicking_all.format(user.length))
       await sleep(10 * 1000)
     }
@@ -64,6 +78,7 @@ bot(
     const participants = await message.groupMetadata(message.jid)
     const isImAdmin = await isAdmin(participants, message.client.user.jid)
     if (!isImAdmin) return await message.send(lang.plugins.add.not_admin)
+    if (await denyIfNotAdmin(message)) return
     match = match || message.reply_message.jid
     if (!match) return await message.send(lang.plugins.add.invalid_number)
     await sleep(3000)
@@ -85,6 +100,7 @@ bot(
     const participants = await message.groupMetadata(message.jid)
     const isImAdmin = await isAdmin(participants, message.client.user.jid)
     if (!isImAdmin) return await message.send(lang.plugins.promote.not_admin)
+    if (await denyIfNotAdmin(message)) return
 
     let user = []
     if (message.mention.length) {
@@ -112,6 +128,7 @@ bot(
     const participants = await message.groupMetadata(message.jid)
     const isImAdmin = await isAdmin(participants, message.client.user.jid)
     if (!isImAdmin) return await message.send(lang.plugins.demote.not_admin)
+    if (await denyIfNotAdmin(message)) return
 
     let user = []
     if (message.mention.length) {
@@ -156,10 +173,13 @@ bot(
     const participants = await message.groupMetadata(message.jid)
     const isImAdmin = await isAdmin(participants, message.client.user.jid)
     if (!isImAdmin) return await message.send(lang.plugins.mute.not_admin)
+    if (await denyIfNotAdmin(message)) return
     if (!match || isNaN(match)) return await message.GroupSettingsChange(message.jid, true)
+    // CLEAN (F-07): `mute 999999` muted for ~2 years; cap at 24 hours.
+    const muteMinutes = Math.min(Number(match), 1440)
     await message.GroupSettingsChange(message.jid, true)
-    await message.send(lang.plugins.mute.mute.format(match))
-    await sleep(1000 * 60 * match)
+    await message.send(lang.plugins.mute.mute.format(muteMinutes))
+    await sleep(1000 * 60 * muteMinutes)
     return await message.GroupSettingsChange(message.jid, false)
   }
 )
@@ -175,6 +195,7 @@ bot(
     const participants = await message.groupMetadata(message.jid)
     const isImAdmin = await isAdmin(participants, message.client.user.jid)
     if (!isImAdmin) return await message.send(lang.plugins.unmute.not_admin)
+    if (await denyIfNotAdmin(message)) return
     return await message.GroupSettingsChange(message.jid, false)
   }
 )
@@ -210,6 +231,7 @@ bot(
     const participants = await message.groupMetadata(message.jid)
     const im = await isAdmin(participants, message.client.user.jid)
     if (!im) return await message.send(lang.plugins.revoke.not_admin)
+    if (await denyIfNotAdmin(message)) return
     await message.revokeInvite(message.jid)
   }
 )
@@ -257,6 +279,10 @@ bot(
     const anySkip = match.includes('skip') && !toSkip.length
     if (!match || (jids.length == 1 && jids.includes(message.jid)))
       return await message.send(example)
+    // CLEAN (F-07): mass-kick branches require the invoker to be an admin
+    // of the current group; the kickall loop below additionally requires
+    // invoker-admin in EACH target group.
+    if ((kick || kickFromAll) && (await denyIfNotAdmin(message))) return
     if (!jids.includes(message.jid) && jids.length < 2) jids.push(message.jid)
     const metadata = {}
     for (const jid of jids) {
@@ -275,6 +301,8 @@ bot(
         const participants = await message.groupMetadata(jid)
         const kick = participants.map(({ id }) => id).filter((id) => common.includes(id))
         const im = await isAdmin(participants, message.client.user.jid)
+        // CLEAN (F-07): only kick in groups where the INVOKER is admin.
+        if (im && !(await isInvokerAdmin(message, participants))) continue
         if (im) {
           if (anySkip) {
             for (const id of kick) {

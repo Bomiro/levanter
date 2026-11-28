@@ -1,10 +1,5 @@
-*.log
+# Dependencies / build output
 node_modules/
-*.db
-*-lock.json
-*.env
-plugins/test.js
-word.txt
 .yarn/*
 !.yarn/cache
 !.yarn/patches
@@ -13,15 +8,61 @@ word.txt
 !.yarn/sdks
 !.yarn/versions
 .cache
+
+# --- Secrets & session state — NEVER commit these ---
+# Config / env (contains SESSION_ID, SUDO, API keys)
+*.env
+config.env
 config.json
 credentials.json
 token.json
-.ytlogin
-eplugins/
-*.db-journal
+
+# Databases — contain plaintext WhatsApp credentials (wacred/wakey),
+# message history incl. deleted messages (msgstore.db), and bot state.
+# NOTE: *.db alone does NOT cover SQLite sidecar files — they are listed too.
+*.db
 *.db-wal
 *.db-shm
+*.db-journal
 database.db
 msgstore.db
-session/
+*.sqlite
+*.sqlite3
+
+# WhatsApp session / auth state in any form
 auth_info/
+session/
+*.session
+.session
+wacred*
+wakey*
+*-creds.json
+creds.json
+*.key
+*.pem
+
+# Google / YouTube OAuth state
+*.ytlogin
+yt_token*
+google_token*
+client_secret*.json
+
+# Downloaded plugin code from arbitrary gists — code, never committed.
+# (Added by Phase 2 Slice B; kept here.)
+eplugins/
+
+# Fetched web-UI assets (d.js/d.css land in TEMP_DIR when present)
+d.js
+d.css
+
+# Logs and local scratch
+*.log
+# NOTE (CLEAN-P2-VENDOR): data/word.txt is a vendored game dictionary and IS
+# committed on purpose. The old runtime download of word.txt no longer happens.
+plugins/test.js
+*-lock.json
+
+# Editor / OS
+.DS_Store
+.vscode/
+.idea/

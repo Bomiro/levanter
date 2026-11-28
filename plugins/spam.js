@@ -1,5 +1,8 @@
 const { bot, setSpam, getSpam, setAntiSpamLevel, setAntiSpamAction, lang } = require('../lib')
 const { SPAM_LEVELS, VALID_LEVELS, VALID_ACTIONS } = require('../lib/constants/spam')
+// CLEAN (Phase 2, Slice B — audit F-15): anti-spam action can be `kick`,
+// so configuring it requires the invoker to be a group admin too.
+const { denyIfNotAdmin } = require('./_guards')
 
 bot(
   {
@@ -9,6 +12,7 @@ bot(
     type: 'group',
   },
   async (message, match) => {
+    if (await denyIfNotAdmin(message)) return
     const jid = message.jid
     const args = match?.trim().split(/\s+/) || []
     const command = args[0]?.toLowerCase() || ''

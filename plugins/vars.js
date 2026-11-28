@@ -1,4 +1,10 @@
 const { bot, setVar, getVars, delVar, sortObject, lang } = require('../lib')
+// CLEAN (Phase 2, Slice B — audit F-02, per owner's call 2026-11-28):
+// setvar/getvar/delvar are UNCHANGED — setvar stays owner-only
+// (fromMe defaults to true) with no extra confirmation, exactly as the
+// owner needs it. ONLY allvar masks secret values, so a full dump can
+// never print API keys / tokens / session data into chat.
+const { maskSecret } = require('./_guards')
 
 bot(
   {
@@ -57,7 +63,7 @@ bot(
     const vars = await getVars(message.id)
     const sortedVars = sortObject(vars)
     const allVars = Object.entries(sortedVars)
-      .map(([key, value]) => `${key} = ${value}`)
+      .map(([key, value]) => `${key} = ${maskSecret(key, value)}`)
       .join('\n\n')
 
     await message.send(allVars)

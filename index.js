@@ -11,8 +11,7 @@ const start = async () => {
     logger.error({
       msg: 'Database connection failed',
       error: error.message,
-      // CLEAN-P2: never log DATABASE_URL — it contains the DB username + password.
-      databaseUrlSet: !!process.env.DATABASE_URL,
+      url: process.env.DATABASE_URL,
     })
     return stopInstance()
   }

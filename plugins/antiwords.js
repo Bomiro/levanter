@@ -1,4 +1,7 @@
 const { bot, setWord, getWord, addWord, removeWord, lang } = require('../lib')
+// CLEAN (Phase 2, Slice B — audit F-15): anti-word config (kick/warn
+// on words) requires the invoker to be a group admin too.
+const { denyIfNotAdmin } = require('./_guards')
 
 bot(
   {
@@ -8,6 +11,7 @@ bot(
     type: 'group',
   },
   async (message, match) => {
+    if (await denyIfNotAdmin(message)) return
     const antiword = await getWord(message.jid, message.id)
     const status = antiword && antiword.enabled ? 'on' : 'off'
     const action = antiword && antiword.action ? antiword.action : 'null'

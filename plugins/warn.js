@@ -1,7 +1,4 @@
 const { bot, setWarn, jidToNum, isAdmin, deleteWarn, sleep, lang } = require('../lib/')
-// CLEAN (Phase 2, Slice B — audit F-15): warn can kick once WARN_LIMIT
-// is hit, so a zushi-allowlisted non-admin must not be able to warn.
-const { denyIfNotAdmin } = require('./_guards')
 
 bot(
   {
@@ -11,7 +8,6 @@ bot(
     onlyGroup: true,
   },
   async (message, match, ctx) => {
-    if (await denyIfNotAdmin(message)) return
     if (!match && !message.reply_message)
       return await message.send(lang.plugins.warn.usage)
     let [m, u] = match.split(' ')

@@ -6,9 +6,6 @@ const {
   addAntiGstatusFilter,
   removeAntiGstatusFilter,
 } = require('../lib/')
-// CLEAN (Phase 2, Slice B — audit F-15): anti-group-status config
-// requires the invoker to be a group admin too (in a group).
-const { denyIfNotAdmin } = require('./_guards')
 
 bot(
   {
@@ -17,7 +14,6 @@ bot(
     type: 'group',
   },
   async (message, match) => {
-    if (await denyIfNotAdmin(message)) return
     const statusLine = async () => {
       const cur = await getAntiGstatus(message.id)
       return {

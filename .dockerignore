@@ -1,6 +1,0 @@
-.git
-node_modules
-STRINGTABLE-RENAME-MAP.md
-*.log
-.cache
-*.env

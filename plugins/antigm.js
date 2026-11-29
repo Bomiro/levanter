@@ -1,8 +1,4 @@
 const { bot, lang, setGroupMention } = require('../lib/')
-// CLEAN (Phase 2, Slice B — audit F-15): anti-group-mention config
-// requires the invoker to be a group admin too (in a group; in a DM the
-// command stays owner-only via the fromMe default).
-const { denyIfNotAdmin } = require('./_guards')
 
 bot(
   {
@@ -11,7 +7,6 @@ bot(
     type: 'group',
   },
   async (message, match) => {
-    if (await denyIfNotAdmin(message)) return
     if (!match) {
       return await message.send(lang.plugins.antigm.usage)
     }

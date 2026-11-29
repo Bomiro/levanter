@@ -14,16 +14,6 @@ const {
 } = require('../lib/')
 const { join } = require('path')
 const fs = require('fs')
-// CLEAN (Phase 2, Slice B — audit F-24): bass/treble used to
-// interpolate raw user input into the ffmpeg filter string.
-// Only a plain number 0-30 is accepted now; anything else falls back
-// to the default 10, so no raw user text reaches ffmpeg.
-const audioLevel = (match) => {
-  if (!match) return 10
-  const n = Number(String(match).trim())
-  if (!isFinite(n)) return null
-  return Math.min(Math.max(n, 0), 30)
-}
 
 bot(
   {
@@ -312,7 +302,7 @@ bot(
       await getFfmpegBuffer(
         await message.reply_message.downloadAndSaveMediaMessage('basso'),
         'bass.mp3',
-        `bass,${audioLevel(match) ?? 10}`
+        `bass,${!match ? 10 : match}`
       ),
       { mimetype: 'audio/mpeg', quoted: message.data },
       'audio'
@@ -333,7 +323,7 @@ bot(
       await getFfmpegBuffer(
         await message.reply_message.downloadAndSaveMediaMessage('trebleo'),
         'treble.mp3',
-        `treble,${audioLevel(match) ?? 10}`
+        `treble,${!match ? 10 : match}`
       ),
       { mimetype: 'audio/mpeg', quoted: message.data },
       'audio'
@@ -392,22 +382,23 @@ bot(
     if (!message.reply_message || !message.reply_message.video)
       return await message.send(lang.plugins.crop.usage)
     const [vw, vh, w, h] = match.split(',')
-    // CLEAN-P2-CROP: strict validation. The old check (`typeof +x !== 'number'`) was a
-    // no-op — typeof NaN === 'number' — so any string reached the shell ffmpeg command
-    // in cropVideo. Only finite integers 0..10000 pass, and output w/h must be > 0.
-    const cropNums = [vw, vh, w, h].map(v => (v === undefined ? NaN : Number(String(v).trim())))
-    const cropValid =
-      cropNums.every(n => Number.isInteger(n) && n >= 0 && n <= 10000) &&
-      cropNums[0] > 0 &&
-      cropNums[1] > 0
-    if (!cropValid) return await message.send(lang.plugins.crop.not_found)
-    const [vwN, vhN, wN, hN] = cropNums
+    if (
+      !vh ||
+      !vw ||
+      !w ||
+      !h ||
+      typeof +vh !== 'number' ||
+      typeof +w !== 'number' ||
+      typeof +h !== 'number' ||
+      typeof +vw !== 'number'
+    )
+      return await message.send(lang.plugins.crop.not_found)
     const location = await message.reply_message.downloadAndSaveMediaMessage('plain')
     const { height, width } = await videoHeightWidth(location)
-    if (vwN > width || vhN > height)
+    if (vw > width || vh > height)
       return await message.send(lang.plugins.crop.xcrop.format(width, height))
     return await message.send(
-      await cropVideo(location, vwN, vhN, wN, hN),
+      await cropVideo(location, vw, vh, w, h),
       { mimetype: 'video/mp4', quoted: message.data },
       'video'
     )

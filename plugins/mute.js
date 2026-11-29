@@ -1,7 +1,4 @@
 const { bot, isAdmin, setMute, addTask, c24to12, getMute, lang } = require('../lib')
-// CLEAN (Phase 2, Slice B — audit F-15): scheduled auto-mute/unmute is
-// group moderation; the invoker must be a group admin too.
-const { denyIfNotAdmin } = require('./_guards')
 
 bot(
   {
@@ -14,7 +11,6 @@ bot(
     const participants = await message.groupMetadata(message.jid)
     const isImAdmin = await isAdmin(participants, message.client.user.jid)
     if (!isImAdmin) return await message.send(lang.plugins.common.not_admin)
-    if (await denyIfNotAdmin(message)) return
     let msg = message.reply_message.text || 'null'
     const [hour, min] = match.split(' ')
     if (hour == 'info') {
@@ -71,7 +67,6 @@ bot(
     const participants = await message.groupMetadata(message.jid)
     const isImAdmin = await isAdmin(participants, message.client.user.jid)
     if (!isImAdmin) return await message.send(lang.plugins.common.not_admin)
-    if (await denyIfNotAdmin(message)) return
     let msg = message.reply_message.text || 'null'
     const [hour, min] = match.split(' ')
     if (hour == 'info') {

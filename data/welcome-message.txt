@@ -1,8 +1,0 @@
-Welcome! This is Levanter — a clean community fork.
-
-Thanks for trying it out. A few things to know:
-- This fork is maintained independently of the original developer.
-- No data is sent to the original developer's servers.
-- Set a strong PASSWORD in your environment to enable the local web panel.
-
-Have fun, and be kind to the people you chat with!

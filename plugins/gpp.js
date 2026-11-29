@@ -1,8 +1,4 @@
 const { bot, isAdmin, lang } = require('../lib/')
-// CLEAN (Phase 2, Slice B — audit F-15): changing the group picture
-// requires the invoker to be a group admin too (upstream only checked
-// the bot, and only when the group was `restrict`ed).
-const { denyIfNotAdmin } = require('./_guards')
 
 bot(
   {
@@ -12,7 +8,6 @@ bot(
     onlyGroup: true,
   },
   async (message, match) => {
-    if (await denyIfNotAdmin(message)) return
     const isRestrict = await message.groupMetadata(message.jid, 'restrict')
     if (isRestrict) {
       const participants = await message.groupMetadata(message.jid)

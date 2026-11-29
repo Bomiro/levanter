@@ -1,10 +1,3 @@
-// CLEAN (Phase 2, Slice B — audit F-05/F-06): `restart`, `shutdown`
-// and `update now` are one-message kill switches / remote-code pulls in
-// upstream. They now require an explicit `confirm` argument
-// (`.restart confirm`, `.shutdown confirm`, `.update now confirm`).
-// RESIDUAL (lib-side): `updateNow` (lib/index.js) still pulls upstream
-// code, and the Heroku git remote embeds HEROKU_API_KEY in the URL
-// (lib/index.js:3579) — that must be fixed in lib/ (slice A), not here.
 const Heroku = require('heroku-client')
 const { secondsToHms, isUpdate, updateNow, bot, lang } = require('../lib/')
 const Config = require('../config')
@@ -15,17 +8,12 @@ const baseURI = '/apps/' + Config.HEROKU_APP_NAME
 if (Config.HEROKU_API_KEY && Config.HEROKU_APP_NAME) {
   bot(
     {
-      pattern: 'restart ?(.*)',
+      pattern: 'restart',
       fromMe: true,
       desc: lang.plugins.heroku.restart_desc,
       type: 'heroku',
     },
     async (message, match) => {
-      if (match.trim() !== 'confirm') {
-        return await message.send(
-          'This restarts the whole app (all dynos deleted). Run `.restart confirm` to proceed.'
-        )
-      }
       await message.send(lang.plugins.heroku.restart_msg)
       await heroku.delete(baseURI + '/dynos').catch(async (error) => {
         await message.send(lang.plugins.heroku.error_prefix.format(error.body.message))
@@ -35,17 +23,12 @@ if (Config.HEROKU_API_KEY && Config.HEROKU_APP_NAME) {
 
   bot(
     {
-      pattern: 'shutdown ?(.*)',
+      pattern: 'shutdown',
       fromMe: true,
       desc: lang.plugins.heroku.shutdown_desc,
       type: 'heroku',
     },
     async (message, match) => {
-      if (match.trim() !== 'confirm') {
-        return await message.send(
-          'This stops the app (formation scaled to 0). Run `.shutdown confirm` to proceed.'
-        )
-      }
       await heroku
         .get(baseURI + '/formation')
         .then(async (formation) => {
@@ -75,8 +58,7 @@ if (Config.HEROKU_API_KEY && Config.HEROKU_APP_NAME) {
           .get('/account')
           .then(async (account) => {
             const url = `https://api.heroku.com/accounts/${account.id}/actions/get-quota`
-            // CLEAN (F-06): `headers` was an implicit global; declare it.
-            const headers = {
+            headers = {
               'User-Agent': 'Chrome/80.0.3987.149 Mobile Safari/537.36',
               Authorization: 'Bearer ' + Config.HEROKU_API_KEY,
               Accept: 'application/vnd.heroku+json; version=3.account-quotas',
@@ -116,17 +98,11 @@ bot(
 
 bot(
   {
-    pattern: 'update now ?(.*)',
+    pattern: 'update now$',
     desc: lang.plugins.update_now.desc,
     type: 'bot',
   },
-  async (message, match) => {
-    if (match.trim() !== 'confirm') {
-      return await message.send(
-        'This pulls code from upstream (github.com/lyfe00011/levanter) and redeploys it. ' +
-          'Only proceed after reviewing the upstream diff. Run `.update now confirm` to proceed.'
-      )
-    }
+  async (message) => {
     const isupdate = await isUpdate()
     if (!isupdate.length) return await message.send(lang.plugins.update_now.up_to_date)
     await message.send(lang.plugins.update_now.updating)

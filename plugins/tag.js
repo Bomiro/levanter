@@ -1,7 +1,4 @@
 const { bot, addSpace, forwardOrBroadCast, lang } = require('../lib/')
-// CLEAN (Phase 2, Slice B — audit F-15): mass-mentioning a whole group
-// requires the invoker to be a group admin too.
-const { denyIfNotAdmin } = require('./_guards')
 bot(
   {
     pattern: 'tag ?(.*)',
@@ -10,7 +7,6 @@ bot(
     type: 'group',
   },
   async (message, match) => {
-    if (await denyIfNotAdmin(message)) return
     const participants = await message.groupMetadata(message.jid)
     const mentionedJid = participants.map(({ id }) => id)
     if (match == 'all') {

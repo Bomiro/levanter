@@ -1,8 +1,4 @@
 const { bot, setVar, parsedJid, isGroup, lang } = require('../lib')
-// CLEAN (Phase 2, Slice B — audit F-15): anti-delete enforcement config
-// requires the invoker to be a group admin — of the current group, or
-// of the target group when a JID is given from a DM.
-const { denyIfNotAdmin, denyIfNotAdminIn } = require('./_guards')
 
 bot(
   {
@@ -11,7 +7,6 @@ bot(
     type: 'whatsapp',
   },
   async (message, match) => {
-    if (await denyIfNotAdmin(message)) return
     const parts = match.trim().split(/\s+/)
     const dest = parts[0] || ''
     const scope = parts[1]?.toLowerCase() || ''
@@ -34,7 +29,6 @@ bot(
         } catch (error) {
           return message.send(lang.plugins.delete.invalid_jid)
         }
-        if (await denyIfNotAdminIn(message, jid)) return
       } else {
         const exist = await message.onWhatsapp(jid)
         if (!exist) return message.send(lang.plugins.delete.invalid_jid)

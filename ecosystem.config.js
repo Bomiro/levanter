@@ -9,8 +9,7 @@ module.exports = {
       NO_PLUGINS: "1",
       VPS: "true",
       SUDO: "212646480851",
-      PUBLIC: "false",
-      DEBUG_RESTART: "true"
+      PUBLIC: "false"
     },
     max_memory_restart: "230M",
     autorestart: true,

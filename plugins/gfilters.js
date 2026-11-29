@@ -1,19 +1,4 @@
 const { getFilter, bot, setFilter, deleteFilter, lang, escapeRegExp } = require('../lib')
-// CLEAN (Phase 2, Slice B — audit F-04): global/personal filters make
-// the bot auto-send planted text to strangers in EVERY group / DM.
-// Creating or deleting them is owner/SUDO-only — never delegable via
-// the zushi allowlist — and, when run inside a group, the invoker must
-// also be a group admin. The auto-reply handlers below are unchanged.
-const { denyIfNotAdmin } = require('./_guards')
-
-// Owner/SUDO only. message.fromMe = the owner themself; message.sudo =
-// owner-equivalent (SUDO env). Anything else (incl. zushi-allowlisted
-// users) is refused before any filter is touched.
-const denyIfNotOwner = async (message) => {
-  if (message.fromMe || message.sudo) return false
-  await message.send('Only the owner can manage global/personal filters.')
-  return true
-}
 
 bot(
   {
@@ -22,8 +7,6 @@ bot(
     type: 'autoReply',
   },
   async (message, match) => {
-    if (await denyIfNotOwner(message)) return
-    if (await denyIfNotAdmin(message)) return
     if (!match) return await message.send(lang.plugins.gstop.example)
     const isDel = await deleteFilter('gfilter', match, message.id)
     if (!isDel) return await message.send(lang.plugins.gstop.not_found.format(match))
@@ -38,7 +21,6 @@ bot(
     type: 'autoReply',
   },
   async (message, match) => {
-    if (await denyIfNotOwner(message)) return
     if (!match) return await message.send(lang.plugins.pstop.example)
     const isDel = await deleteFilter('pfilter', match, message.id)
     if (!isDel) return await message.send(lang.plugins.pstop.not_found.format(match))
@@ -53,8 +35,6 @@ bot(
     type: 'autoReply',
   },
   async (message, match) => {
-    if (await denyIfNotOwner(message)) return
-    if (await denyIfNotAdmin(message)) return
     if (!match) return await message.send(lang.plugins.gfilter.example)
 
     if (match === 'list' && !message.reply_message) {
@@ -84,7 +64,6 @@ bot(
     type: 'autoReply',
   },
   async (message, match) => {
-    if (await denyIfNotOwner(message)) return
     if (!match) return await message.send(lang.plugins.pfilter.example)
 
     if (match === 'list' && !message.reply_message) {

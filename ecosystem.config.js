@@ -3,13 +3,13 @@ module.exports = {
     name: "levanter",
     script: "index.js",
     cwd: "/home/aminex/neo",
-    node_args: "--optimize-for-size --max-old-space-size=100",
+    node_args: "--optimize-for-size --max-old-space-size=80",
     env: {
       PATH: "/home/aminex/neo/bin:/usr/local/bin:/usr/bin:/bin",
-      NO_PLUGINS: "1",
       VPS: "true",
       SUDO: "212646480851",
-      PUBLIC: "false"
+      PUBLIC: "false",
+      NODE_OPTIONS: "--max-old-space-size=80",
     },
     max_memory_restart: "230M",
     autorestart: true,

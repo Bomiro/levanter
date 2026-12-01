@@ -140,6 +140,20 @@ const server = http.createServer((req, res) => {
   res.writeHead(404); res.end("not found");
 });
 
-server.listen(PORT, "0.0.0.0", () => {
+// RAM batch / autonomy (2026-12-01): watchdog — every 60 s, if the levanter
+// PM2 process is not online, run `pm2 resurrect` so the bot revives itself
+// with no manual intervention. Only effective once this file runs as the
+// AlwaysData Site (PORT from env); until the Site is live, PM2 stays supervisor.
+setInterval(() => {
+  if (!botOnline()) {
+    console.log("watchdog: bot not online, running pm2 resurrect");
+    exec(PM2 + " resurrect", { cwd: HOME }, err => {
+      if (err) console.log("watchdog: resurrect failed: " + err.message);
+      else console.log("watchdog: resurrect done");
+    });
+  }
+}, 60000);
+
+server.listen(PORT, "::", () => {
   console.log("site listening on " + PORT);
 });

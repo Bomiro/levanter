@@ -1,3 +1,36 @@
+// --- .env loader (server-side file variables, NO new dependencies) ----------
+// Reads `.env` in the app root if it exists (KEY=VALUE lines; blanks and
+// `#` comments ignored; surrounding quotes trimmed) and sets process.env[key]
+// ONLY for keys not already set — panel Environment always wins.
+// This is how server-side secrets (e.g. PASSWORD) are provided without the
+// AlwaysData panel and WITHOUT committing them: .env is gitignored (*.env).
+// NOTE: NODE_OPTIONS cannot come from here — Node reads it before user code
+// runs, and v8.setFlagsFromString does nothing on Node 24 (Jax, 2026-12-02).
+// NODE_OPTIONS=--max-old-space-size=80 MUST stay in the panel Environment.
+try {
+  const fs = require('fs')
+  const path = require('path')
+  const envPath = path.join(__dirname, '.env')
+  if (fs.existsSync(envPath)) {
+    for (const line of fs.readFileSync(envPath, 'utf8').split('\n')) {
+      const trimmed = line.trim()
+      if (!trimmed || trimmed.startsWith('#')) continue
+      const eq = trimmed.indexOf('=')
+      if (eq < 1) continue
+      const key = trimmed.slice(0, eq).trim()
+      let value = trimmed.slice(eq + 1).trim()
+      if (value.length >= 2 && ((value[0] === '"' && value[value.length - 1] === '"') || (value[0] === "'" && value[value.length - 1] === "'"))) {
+        value = value.slice(1, -1)
+      }
+      if (key && !(key in process.env)) process.env[key] = value
+    }
+  }
+} catch (error) {
+  // .env is optional — never fail boot because of it (no logger yet: this
+  // runs before the requires below).
+  console.error('[dotenv] failed to load .env:', error && error.message)
+}
+
 // Levanter — SINGLE entry point (Jax, 2026-12-02).
 // `node index.js` starts EVERYTHING in ONE process: the HTTP site (QR/status page)
 // FIRST, then the WhatsApp bot. Supervised ONLY by the AlwaysData Site (platform):

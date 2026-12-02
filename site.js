@@ -152,7 +152,22 @@ function fileExists(p) {
   try { fs.accessSync(p); return true; } catch (e) { return false; }
 }
 
+// Freshness gate (2026-12-02): a pairing code / QR is only "live" while the
+// bot is actively waiting for pairing — it rewrites QR.png every ~20 s and
+// a pairing code is valid for minutes. A file older than 10 min is a leftover
+// from a dead boot (e.g. the L3VANTER code from the 00:40 boot) and must
+// never be shown again. Stale files are ignored, not deleted (the bot
+// regenerates them on its next boot if it really needs pairing).
+const FRESH_MS = 10 * 60 * 1000;
+function fileFresh(p) {
+  try {
+    const st = fs.statSync(p);
+    return (Date.now() - st.mtimeMs) < FRESH_MS;
+  } catch (e) { return false; }
+}
+
 function readPairing() {
+  if (!fileFresh(PAIRING_CODE)) return null;
   try { return fs.readFileSync(PAIRING_CODE, "utf8").trim() || null; } catch (e) { return null; }
 }
 
@@ -233,7 +248,7 @@ function start(opts) {
       try { online = !!getOnline(); } catch (e) { online = false; }
       const body = JSON.stringify({
         online,
-        hasQR: fileExists(QR_PNG),
+        hasQR: fileFresh(QR_PNG),
         pairingCode: readPairing(),
         startedAt: startedAt ? startedAt.toISOString() : null,
         uptimeSec: startedAt ? Math.max(0, Math.floor((Date.now() - startedAt.getTime()) / 1000)) : null
